@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>AI Chat Predictor</title>
+
+    <style>
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: Arial, sans-serif;
+        }
+
+        body {
+            background: #050505;
+            color: white;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .container {
+            width: 92%;
+            max-width: 1100px;
+            height: 92vh;
+
+            background: #111;
+
+            border-radius: 20px;
+
+            overflow: hidden;
+
+            display: flex;
+            flex-direction: column;
+
+            box-shadow:
+                0 0 20px #00ffcc,
+                0 0 40px #ff00ff33;
+        }
+
+        .header {
+
+            padding: 20px;
+
+            background: linear-gradient(
+                90deg,
+                #00ffcc,
+                #ff00ff
+            );
+
+            color: black;
+
+            text-align: center;
+
+            font-size: 28px;
+
+            font-weight: bold;
+        }
+
+        .chat-box {
+
+            flex: 1;
+
+            overflow-y: auto;
+
+            padding: 20px;
+
+            display: flex;
+
+            flex-direction: column;
+        }
+
+        .message {
+
+            padding: 15px;
+
+            margin-bottom: 15px;
+
+            border-radius: 15px;
+
+            max-width: 70%;
+
+            animation: fade .3s ease;
+
+            line-height: 1.5;
+        }
+
+        .user1 {
+
+            background: #00ffcc22;
+
+            border: 1px solid #00ffcc;
+
+            align-self: flex-start;
+        }
+
+        .user2 {
+
+            background: #ff00ff22;
+
+            border: 1px solid #ff00ff;
+
+            align-self: flex-end;
+        }
+
+        .prediction-box {
+
+            padding: 15px;
+
+            background: #0f0f0f;
+
+            border-top: 1px solid #333;
+        }
+
+        .prediction-title {
+
+            color: #00ffcc;
+
+            margin-bottom: 10px;
+
+            font-size: 18px;
+
+            font-weight: bold;
+        }
+
+        #trainingStatus {
+
+            color: #ff00ff;
+
+            margin-bottom: 10px;
+
+            display: none;
+
+            font-weight: bold;
+        }
+
+        .predictions {
+
+            display: flex;
+
+            gap: 10px;
+
+            flex-wrap: wrap;
+        }
+
+        .word {
+
+            padding: 10px 15px;
+
+            border-radius: 50px;
+
+            background: #1f1f1f;
+
+            border: 1px solid #00ffcc;
+
+            color: #00ffcc;
+
+            cursor: pointer;
+
+            transition: .3s;
+        }
+
+        .word:hover {
+
+            transform: scale(1.08);
+
+            background: #00ffcc;
+
+            color: black;
+        }
+
+        .input-area {
+
+            display: flex;
+
+            gap: 10px;
+
+            padding: 20px;
+
+            background: #111;
+
+            border-top: 1px solid #222;
+        }
+
+        select,
+        input {
+
+            padding: 15px;
+
+            border: none;
+
+            border-radius: 10px;
+
+            background: #1a1a1a;
+
+            color: white;
+
+            outline: none;
+
+            font-size: 15px;
+        }
+
+        input {
+            flex: 1;
+        }
+
+        button {
+
+            padding: 15px 25px;
+
+            border: none;
+
+            border-radius: 10px;
+
+            background: linear-gradient(
+                90deg,
+                #00ffcc,
+                #ff00ff
+            );
+
+            color: black;
+
+            font-weight: bold;
+
+            cursor: pointer;
+
+            transition: .3s;
+        }
+
+        button:hover {
+            transform: scale(1.05);
+        }
+
+        @keyframes fade {
+
+            from {
+
+                opacity: 0;
+
+                transform: translateY(10px);
+            }
+
+            to {
+
+                opacity: 1;
+
+                transform: translateY(0px);
+            }
+        }
+
+    </style>
+
+</head>
+
+<body>
+
+    <div class="container">
+
+        <div class="header">
+            AI Chat Next Word Predictor
+        </div>
+
+        <div class="chat-box" id="chatBox"></div>
+
+        <div class="prediction-box">
+
+            <div class="prediction-title">
+                Predicted Next Words
+            </div>
+
+            <div id="trainingStatus">
+                Training model...
+            </div>
+
+            <div class="predictions" id="predictions"></div>
+
+        </div>
+
+        <div class="input-area">
+
+            <select id="user">
+
+                <option>User1</option>
+
+                <option>User2</option>
+
+            </select>
+
+            <input
+                type="text"
+                id="message"
+                placeholder="Type message..."
+                autocomplete="off"
+            >
+
+            <button onclick="sendMessage()">
+                Send
+            </button>
+
+        </div>
+
+    </div>
+
+    <script>
+
+        async function sendMessage() {
+
+            const user =
+                document.getElementById("user").value;
+
+            const message =
+                document.getElementById("message").value;
+
+            if (message.trim() === "") {
+                return;
+            }
+
+            const response = await fetch("/chat", {
+
+                method: "POST",
+
+                headers: {
+                    "Content-Type": "application/json"
+                },
+
+                body: JSON.stringify({
+                    user: user,
+                    message: message
+                })
+
+            });
+
+            const data = await response.json();
+
+            const chatBox =
+                document.getElementById("chatBox");
+
+            const div =
+                document.createElement("div");
+
+            div.classList.add("message");
+
+            if (user === "User1") {
+
+                div.classList.add("user1");
+
+            } else {
+
+                div.classList.add("user2");
+            }
+
+            div.innerHTML = `
+                <strong>${user}</strong><br>
+                ${message}
+            `;
+
+            chatBox.appendChild(div);
+
+            chatBox.scrollTop =
+                chatBox.scrollHeight;
+
+            document.getElementById("message").value = "";
+
+            document.getElementById("predictions")
+                .innerHTML = "";
+        }
+
+
+
+        async function livePrediction() {
+
+            const text =
+                document.getElementById("message").value;
+
+            if (text.trim() === "") {
+
+                document.getElementById("predictions")
+                    .innerHTML = "";
+
+                return;
+            }
+
+            const trainingDiv =
+                document.getElementById("trainingStatus");
+
+            trainingDiv.style.display = "block";
+
+            const response = await fetch("/predict", {
+
+                method: "POST",
+
+                headers: {
+                    "Content-Type": "application/json"
+                },
+
+                body: JSON.stringify({
+                    text: text
+                })
+
+            });
+
+            const data = await response.json();
+
+            trainingDiv.style.display = "none";
+
+            const predictionsDiv =
+                document.getElementById("predictions");
+
+            predictionsDiv.innerHTML = "";
+
+            data.predictions.forEach(word => {
+
+                const span =
+                    document.createElement("div");
+
+                span.classList.add("word");
+
+                span.innerText = word;
+
+                span.onclick = () => {
+
+                    const input =
+                        document.getElementById("message");
+
+                    input.value += " " + word;
+
+                    livePrediction();
+                };
+
+                predictionsDiv.appendChild(span);
+
+            });
+
+        }
+
+
+
+        document
+            .getElementById("message")
+            .addEventListener(
+                "input",
+                livePrediction
+            );
+
+    </script>
+
+</body>
+
+</html>
